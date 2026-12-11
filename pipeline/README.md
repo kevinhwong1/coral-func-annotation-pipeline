@@ -1,6 +1,6 @@
 # Pipeline README
 
-This document covers first-time setup, running the pipeline for a new species, job structure, DeepTMHMM chunking, and known issues. The pipeline is designed for LSF/BSUB HPC schedulers and was developed on the University of Miami Pegasus cluster.
+This document covers first-time setup, running the pipeline for a new species, job structure, DeepTMHMM chunking, and known issues. The pipeline is designed for LSF/BSUB HPC schedulers and was developed on the University of Miami Pegasus cluster and has been run on Pegasus2 since December 2026 (see [Pegasus2 Notes](#pegasus2-notes)).
 
 ---
 
@@ -14,6 +14,7 @@ This document covers first-time setup, running the pipeline for a new species, j
 - [Restarting Jobs or Running the Merge Manually](#restarting-jobs-or-running-the-merge-manually)
 - [Conda Environments](#conda-environments)
 - [Run Directory Structure](#run-directory-structure)
+- [Pegasus2 Notes](#pegasus2-notes)
 - [Known Issues and Fixes](#known-issues-and-fixes)
 - [Adapting to Other HPC Schedulers](#adapting-to-other-hpc-schedulers)
 
@@ -65,7 +66,7 @@ conda activate annotation_env
 
 ### 2. Submit all jobs
 
-All 10 project species are pre-configured in `run_config.sh` with proteome paths, GFF3, genome version, and source URL. Submit with just the species code:
+All 11 project species are pre-configured in `run_config.sh` with proteome paths, GFF3, genome version, and source URL. Submit with just the species code:
 
 ```bash
 bash /scratch/dark_genes/annotation_pipeline/scripts/submit_pipeline.sh Acer
@@ -107,8 +108,10 @@ The pipeline runs in three phases. Phase 1 jobs are all submitted at once and ru
 | Group | Jobs | Queue | Parallel? |
 |-------|------|-------|-----------|
 | Bigmem | 01 eggNOG, 02 OrthoFinder, 03 InterProScan, 04 RBH BLAST | bigmem | Yes |
-| General | 05 SignalP, 06 Tier 3 HMM, 07 Tier 4 BLAST | general | Yes |
-| After SignalP | 05b DeepTMHMM (one job per 2,000-seq chunk) | general | Chunks parallel |
+| Former general | 05 SignalP, 06 Tier 3 HMM, 07 Tier 4 BLAST | bigmem | Yes |
+| After SignalP | 05b DeepTMHMM (one job per 2,000-seq chunk) | bigmem | Chunks parallel |
+
+On Pegasus2 every job goes to `bigmem` (RUNLIMIT 240 h) because `general` and `interactive` are closed. SignalP 6 slow-sequential mode has a 96 h wall time.
 
 **Phase 2** requires manually merging DeepTMHMM chunk GFF3 files (see DeepTMHMM Chunking below). This step cannot be automated because chunks may fail and require individual resubmission.
 
@@ -120,7 +123,7 @@ The pipeline runs in three phases. Phase 1 jobs are all submitted at once and ru
 
 DeepTMHMM loads a 2.6 GB ESM protein language model and cannot run on login nodes (OOM-killed). It must be submitted as a compute job. For large proteomes (>2,000 sequences), the proteome is automatically split into 2,000-sequence chunks by `submit_pipeline.sh`, with one BSUB job per chunk.
 
-**Wall time: 12 hours per chunk.** Do not reduce to 6 hours; 2,000 sequences requires approximately 9 hours.
+**Wall time: 16 hours per chunk.** Do not reduce to 6 hours; 2,000 sequences requires approximately 9 hours.
 
 After all chunks complete, the output GFF3 files must be merged before submitting job 08:
 
@@ -276,11 +279,24 @@ conda activate annotation_env
 
 # OrthoFinder environment (job 02 only)
 conda activate orthofinder_env
-# Contains: OrthoFinder v2, MAFFT, FastTree
+# Contains: OrthoFinder v3.1.0, MAFFT, FastTree
 # DO NOT mix with annotation_env
 ```
 
 `EGGNOG_DATA_DIR` and `LD_LIBRARY_PATH` are set automatically via a conda activation hook installed at `$CONDA_PREFIX/etc/conda/activate.d/eggnog.sh`.
+
+### Checking and rebuilding environments
+
+```bash
+# Read-only health check: PASS/FAIL for each env, tool, package pin and database
+bash pipeline/check_envs.sh
+
+# Rebuild only what failed (databases, InterProScan and DeepTMHMM installs are left alone)
+bash pipeline/00b_rebuild_conda_envs.sh annotation  ~/signalp6_slow_sequential/signalp-6-package
+bash pipeline/00b_rebuild_conda_envs.sh orthofinder
+```
+
+`00b_rebuild_conda_envs.sh` builds envs on scratch (`/scratch/dark_genes/envs`, with package and pip caches there too) using micromamba when it is available. It uses `--override-channels` (conda-forge, bioconda) and pins `openjdk=17`, `numpy<2.0` and `fair-esm==0.4.0`. It installs SignalP 6 from an unpacked `signalp-6-package/` folder or the DTU tarball. Existing envs are reused; set `REBUILD=1` to recreate them. Envs created in `~/micromamba/envs` are visible to anaconda after `conda config --append envs_dirs ~/micromamba/envs`.
 
 ---
 
@@ -333,6 +349,18 @@ runs/<Species>_<YYYYMMDD>/
 
 ---
 
+## Pegasus2 Notes
+
+Lessons from the first Pegasus2 run (*P. astreoides*, December 2026):
+
+- **Queues:** `general` and `interactive` are closed. All jobs use `bigmem` (RUNLIMIT 240 h). `bigmem` and `transfers` reject interactive (`-Is`) sessions.
+- **Login-node watchdog:** heavy processes on login nodes are killed. Build environments through `bsub` batch jobs, not interactively.
+- **`/nethome` quota:** the per-user quota fills quickly. Keep conda envs, package caches and pip caches on `/scratch`.
+- **`/scratch` file-count quota (~1M files):** archive finished runs (`tar czf runs/<Species>_<date>.tar.gz runs/<Species>_<date>`) and clear old caches in `/scratch/dark_genes/tmp/` before starting a large species.
+- **OrthoFinder:** run on the GPU nodes (gpu1/gpu2), which support AVX2 (FastTree crashes on older nodes). Expect queue waits.
+
+---
+
 ## Known Issues and Fixes
 
 These issues were encountered during development and are fixed in the current scripts. Documented here to avoid reintroduction.
@@ -351,6 +379,10 @@ These issues were encountered during development and are fixed in the current sc
 | DeepTMHMM wall time exceeded at 6hr | Wall time changed to 12hr per chunk |
 | SignalP OSError on long FASTA headers | Headers stripped to first word before running (required for Pdam; long headers cause OSError in SignalP) |
 | `fair-esm` version 2.0.0 breaks `predict.py` | Pin to `fair-esm==0.4.0` |
+| `conda.sh` fails under `set -u` in batch jobs (`PS1: unbound variable`) | `export PS1="${PS1:-}"` after every `set -euo pipefail` in generated BSUB scripts |
+| `general` queue closed on Pegasus2 | All `#BSUB -q general` changed to `bigmem` |
+| SignalP slow-sequential exceeds 20 h on a 50k-protein proteome | SignalP wall time raised to 96 h |
+| InterProScan memory request too low for large proteomes | `rusage[mem=15000]` raised to `rusage[mem=56000]` |
 | `numpy` 2.x breaks SignalP and fair-esm | Pin to `numpy<2.0` |
 | matplotlib seaborn style string deprecated | `predict.py` line ~308 patched: `seaborn-whitegrid` → `seaborn-v0_8-whitegrid` |
 | DeepTMHMM OOM-killed on login node | Must run as compute job; login node cannot load the 2.6 GB ESM model |

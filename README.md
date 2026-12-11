@@ -40,13 +40,18 @@ Proteome sequences are not hosted in this repository. Download from the sources 
 | *Orbicella faveolata* | Ofav | University of Miami long-read assembly (internal; Ofav_gen_17) | `Orbicella_faveolata_gen_17.proteins.fa` |
 | *Xenia* spp. | Xspp | [NCBI GCF_021976095.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_021976095.1/) (RefSeq mirror of Hu et al. 2020 Carnegie assembly, XeniaSp_v1) | — |
 | *Acropora muricata* | Amur | [NCBI GCF_036669905.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_036669905.1/) | — |
+| *Porites astreoides* | Past | Genome v2, funannotate gene models ([OSF](https://osf.io/user/dhx49)) | `Porites_astreoides_v2_proteins_gffread_longest.fa` |
 | *Nematostella vectensis* | Nvec | [SimrBase](https://simrbase.stowers.org/nematostella) | `NV2g.20240221.protein.fa` |
 
 > For NCBI genomes, download the predicted protein FASTA (`*_protein.faa`) using the NCBI Datasets CLI: `datasets download genome accession <GCA_ID> --include protein`. Proteomes from GitHub (Amil, Spis, Opat) must be downloaded via the GitHub interface or `git clone` and transferred to the cluster manually.
 >
+> The *Porites astreoides* (Past) proteome was translated from the v2 funannotate GFF3 with gffread v0.12.7, keeping the longest isoform per gene (50,713 proteins; FASTA IDs `FUN_xxxxxx-T#` match the GFF3 mRNA IDs, so no gene-to-protein table is needed).
+>
 > *Nematostella vectensis* (Nvec) serves as a cnidarian outgroup in OrthoFinder and is also fully annotated as a target species.
 
 ### Annotation Results
+
+> *P. astreoides* has a higher Dark fraction than the other species, mostly from short single-exon gene models (31% of its genes, 61% of them Dark). See [`species/Past/README.md`](species/Past/README.md#gene-model-note).
 
 | Species | Abbrev | n genes | Gold | Silver | Bronze | Informative | Unclassified | Light | Partial | Dark | Run date |
 |---------|--------|---------|------|--------|--------|-------------|--------------|-------|---------|------|----------|
@@ -59,25 +64,28 @@ Proteome sequences are not hosted in this repository. Download from the sources 
 | *Orbicella faveolata* | Ofav | 32,172 | 22.9% | 18.8% | 13.4% | 0.1% | 44.8% | 62.1% | 12.9% | 25.0% | 2026-06-24 |
 | *Xenia* spp. | Xspp | 26,116 | 25.4% | 29.0% | 11.1% | 0.3% | 34.2% | 73.8% | 12.1% | 14.1% | 2026-07-20 |
 | *Acropora muricata* | Amur | 42,312 | 17.3% | 23.4% | 19.6% | 0.2% | 39.5% | 69.0% | 17.9% | 13.0% | 2026-07-20 |
+| *Porites astreoides* | Past | 50,713 | 12.0% | 20.1% | 7.6% | 0.1% | 60.2% | 51.6% | 8.7% | 39.8% | 2026-12-11 |
 | *Nematostella vectensis* | Nvec | 32,495 | 21.5% | 24.6% | 12.0% | 0.1% | 41.7% | 65.7% | 11.1% | 23.2% | 2026-07-06 |
 
 ---
 
 ## Pipeline Overview
 
-Eight jobs are submitted per species via LSF/BSUB. BSUB job scripts are generated at runtime by `submit_pipeline.sh` and written to the species run directory. All 10 project species are pre-configured in `run_config.sh`; new species can be run by passing paths directly as flags without editing any config file.
+Eight jobs are submitted per species via LSF/BSUB. BSUB job scripts are generated at runtime by `submit_pipeline.sh` and written to the species run directory. All 11 project species are pre-configured in `run_config.sh`; new species can be run by passing paths directly as flags without editing any config file.
 
 | Job | Tool | Purpose | Queue | Wall time |
 |-----|------|---------|-------|-----------|
 | 01 | eggNOG-mapper v2 | Orthology, GO, KEGG, COG | bigmem | 12 hr |
 | 02 | OrthoFinder v3.1.0 | Phylogenetic orthologs (human, mouse, *N. vectensis*) | bigmem | 120 hr |
-| 03 | InterProScan 5.78-109.0 | Domain annotation (17 databases) | bigmem | 48 hr |
+| 03 | InterProScan 5.78-109.0 | Domain annotation (17 databases; 56 GB memory request) | bigmem | 48 hr |
 | 04 | DIAMOND v2.2.1 | Reciprocal best hits vs SwissProt | bigmem | 8 hr |
-| 05 | SignalP 6.0 | Signal peptide prediction | general | 20 hr |
-| 05b | DeepTMHMM 1.0 | Transmembrane topology (2,000-seq chunks) | general | 12 hr/chunk |
-| 06 | HMMER 3.4 | Tier 3 custom HMM profiles (179 profiles) | general | 6 hr |
-| 07 | DIAMOND v2.2.1 | Tier 4 curated coral BLAST (17 sequences) | general | 1 hr |
-| 08 | 08_merge_annotate.py | Merge all layers → master annotation table | general | 2 hr |
+| 05 | SignalP 6.0 | Signal peptide prediction | bigmem | 96 hr |
+| 05b | DeepTMHMM 1.0 | Transmembrane topology (2,000-seq chunks) | bigmem | 16 hr/chunk |
+| 06 | HMMER 3.4 | Tier 3 custom HMM profiles (179 profiles) | bigmem | 6 hr |
+| 07 | DIAMOND v2.2.1 | Tier 4 curated coral BLAST (17 sequences) | bigmem | 1 hr |
+| 08 | 08_merge_annotate.py | Merge all layers → master annotation table | bigmem | 2 hr |
+
+All jobs use the `bigmem` queue because the `general` and `interactive` queues are closed on Pegasus2. SignalP's wall time was raised to 96 hr for large proteomes (Past, 50,713 proteins).
 
 See [`pipeline/README.md`](pipeline/README.md) for full submission instructions, configuration, and HPC notes.
 
@@ -102,6 +110,8 @@ coral-func-annotation-pipeline/
 ├── pipeline/
 │   ├── README.md                        # Submission instructions, HPC notes, job config
 │   ├── 00_setup_annotation_env.sh       # One-time environment and database setup
+│   ├── 00b_rebuild_conda_envs.sh        # Rebuild only the conda envs (databases untouched)
+│   ├── check_envs.sh                    # Read-only PASS/FAIL health check of envs, tools, databases
 │   ├── submit_pipeline.sh               # Master job submission script (generates BSUB scripts)
 │   ├── run_config.sh                    # Species paths and pipeline variables
 │   └── 08_merge_annotate.py             # Merge and classification script (~1,700 lines)
@@ -142,6 +152,7 @@ coral-func-annotation-pipeline/
 │   ├── Ofav/                            # Same structure as Gfas
 │   ├── Xspp/                            # Same structure as Gfas
 │   ├── Amur/                            # Same structure as Gfas
+│   ├── Past/                            # Same structure as Gfas
 │   └── Nvec/                            # Same structure as Gfas
 │
 ├── docs/
@@ -167,7 +178,7 @@ cd coral-func-annotation-pipeline
 bash pipeline/00_setup_annotation_env.sh
 
 # 3. Submit pipeline (LSF/BSUB)
-# Pre-configured species (Gfas, Pdam, Acer, Ofav, Amur, Amil, Spis, Opat, Xspp, Nvec):
+# Pre-configured species (Gfas, Pdam, Acer, Ofav, Amur, Amil, Spis, Opat, Xspp, Past, Nvec):
 bash pipeline/submit_pipeline.sh <SPECIES>
 # e.g. bash pipeline/submit_pipeline.sh Acer
 

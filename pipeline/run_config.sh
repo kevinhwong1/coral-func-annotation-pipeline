@@ -143,6 +143,15 @@ configure_species() {
             export GENOME_VERSION="${GENOME_VERSION:-NV2g.20240221}"
             export PROTEOME_SOURCE="${PROTEOME_SOURCE:-https://simrbase.stowers.org/nematostella}"
             ;;
+        Past)
+            # Porites astreoides v2 (funannotate). Proteome = longest isoform per gene, made with
+            # gffread v0.12.7 (Pastreoides_Thermal_Transplant_Molecular/scripts/make_protein_fasta.sh).
+            # FASTA IDs (FUN_000001-T1) match GFF3 mRNA IDs, so no GENE_TO_PROTEIN table is needed.
+            export QUERY_PROTEOME="${PROTEOME_ARG:-${NETHOME}/genomes/Past_v2/Porites_astreoides_v2_proteins_gffread_longest.fa}"
+            export SPECIES_GFF3="${SPECIES_GFF3:-${NETHOME}/genomes/Past_v2/Porites_astreoides_v2.gff3}"
+            export GENOME_VERSION="${GENOME_VERSION:-Past_v2}"
+            export PROTEOME_SOURCE="${PROTEOME_SOURCE:-https://osf.io/user/dhx49}"
+            ;;
         *)
             if [[ -z "${PROTEOME_ARG}" ]]; then
                 echo "ERROR: Unknown species '${SPECIES}'. Supply proteome path via --proteome flag." >&2

@@ -39,6 +39,7 @@
 # ============================================================
 
 set -euo pipefail
+export PS1="${PS1:-}"   # conda.sh reads PS1; unset in batch jobs breaks set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -235,6 +236,7 @@ cat > "${LOG_DIR}/job_01_eggnog.bsub" << BSUB
 #BSUB -B
 #BSUB -N
 set -euo pipefail
+export PS1="\${PS1:-}"   # conda.sh reads PS1; unset in batch jobs breaks set -u
 source ~/anaconda3/etc/profile.d/conda.sh
 conda activate annotation_env
 export EGGNOG_DATA_DIR="${EGGNOG_DB}"
@@ -273,6 +275,7 @@ cat > "${LOG_DIR}/job_02_orthofinder.bsub" << BSUB
 #BSUB -N
 
 set -euo pipefail
+export PS1="\${PS1:-}"   # conda.sh reads PS1; unset in batch jobs breaks set -u
 source ~/anaconda3/etc/profile.d/conda.sh
 conda activate orthofinder_env
 
@@ -297,7 +300,7 @@ cat > "${LOG_DIR}/job_03_interproscan.bsub" << BSUB
 #BSUB -P ${LSF_PROJECT}
 #BSUB -n 16
 #BSUB -W 48:00
-#BSUB -R "rusage[mem=15000]"
+#BSUB -R "rusage[mem=56000]"
 #BSUB -o ${LOG_DIR}/03_interproscan_%J.out
 #BSUB -e ${LOG_DIR}/03_interproscan_%J.err
 #BSUB -u ${EMAIL}
@@ -305,6 +308,7 @@ cat > "${LOG_DIR}/job_03_interproscan.bsub" << BSUB
 #BSUB -N
 
 set -euo pipefail
+export PS1="\${PS1:-}"   # conda.sh reads PS1; unset in batch jobs breaks set -u
 source ~/anaconda3/etc/profile.d/conda.sh
 conda activate annotation_env
 
@@ -340,6 +344,7 @@ cat > "${LOG_DIR}/job_04_rbh.bsub" << BSUB
 #BSUB -N
 
 set -euo pipefail
+export PS1="\${PS1:-}"   # conda.sh reads PS1; unset in batch jobs breaks set -u
 source ~/anaconda3/etc/profile.d/conda.sh
 conda activate annotation_env
 
@@ -369,10 +374,10 @@ BSUB
 cat > "${LOG_DIR}/job_05_signalp.bsub" << BSUB
 #!/bin/bash
 #BSUB -J signalp_${SPECIES}
-#BSUB -q general
+#BSUB -q bigmem
 #BSUB -P ${LSF_PROJECT}
 #BSUB -n 8
-#BSUB -W 20:00
+#BSUB -W 96:00
 #BSUB -R "rusage[mem=16000]"
 #BSUB -o ${LOG_DIR}/05_signalp_%J.out
 #BSUB -e ${LOG_DIR}/05_signalp_%J.err
@@ -381,6 +386,7 @@ cat > "${LOG_DIR}/job_05_signalp.bsub" << BSUB
 #BSUB -N
 
 set -euo pipefail
+export PS1="\${PS1:-}"   # conda.sh reads PS1; unset in batch jobs breaks set -u
 source ~/anaconda3/etc/profile.d/conda.sh
 conda activate annotation_env
 export LD_LIBRARY_PATH="/nethome/kxw755/anaconda3/envs/annotation_env/lib:\${LD_LIBRARY_PATH}"
@@ -429,7 +435,7 @@ for i in $(seq -w 1 "${N_CHUNKS}"); do
     cat > "${LOG_DIR}/job_05b_tmhmm_${i}.bsub" << BSUB
 #!/bin/bash
 #BSUB -J tmhmm_${SPECIES}_${i}
-#BSUB -q general
+#BSUB -q bigmem
 #BSUB -P ${LSF_PROJECT}
 #BSUB -n 4
 #BSUB -W 16:00
@@ -441,6 +447,7 @@ for i in $(seq -w 1 "${N_CHUNKS}"); do
 #BSUB -N
 
 set -euo pipefail
+export PS1="\${PS1:-}"   # conda.sh reads PS1; unset in batch jobs breaks set -u
 source ~/anaconda3/etc/profile.d/conda.sh
 conda activate annotation_env
 export LD_LIBRARY_PATH="/nethome/kxw755/anaconda3/envs/annotation_env/lib:\${LD_LIBRARY_PATH}"
@@ -467,7 +474,7 @@ TMHMM_DEP="${TMHMM_DEP% && }"
 cat > "${LOG_DIR}/job_05b_tmhmm_merge.bsub" << BSUB
 #!/bin/bash
 #BSUB -J tmhmm_merge_${SPECIES}
-#BSUB -q general
+#BSUB -q bigmem
 #BSUB -P ${LSF_PROJECT}
 #BSUB -n 1
 #BSUB -W 00:30
@@ -480,6 +487,7 @@ cat > "${LOG_DIR}/job_05b_tmhmm_merge.bsub" << BSUB
 #BSUB -N
 
 set -euo pipefail
+export PS1="\${PS1:-}"   # conda.sh reads PS1; unset in batch jobs breaks set -u
 echo "=== Merging DeepTMHMM chunks: ${SPECIES} ==="
 date
 
@@ -506,7 +514,7 @@ JID_05b_MERGE=$(submit_job "05b_tmhmm_merge" "${LOG_DIR}/job_05b_tmhmm_merge.bsu
 cat > "${LOG_DIR}/job_06_tier3.bsub" << BSUB
 #!/bin/bash
 #BSUB -J tier3_${SPECIES}
-#BSUB -q general
+#BSUB -q bigmem
 #BSUB -P ${LSF_PROJECT}
 #BSUB -n 8
 #BSUB -W 06:00
@@ -518,6 +526,7 @@ cat > "${LOG_DIR}/job_06_tier3.bsub" << BSUB
 #BSUB -N
 
 set -euo pipefail
+export PS1="\${PS1:-}"   # conda.sh reads PS1; unset in batch jobs breaks set -u
 source ~/anaconda3/etc/profile.d/conda.sh
 conda activate annotation_env
 
@@ -543,7 +552,7 @@ BSUB
 cat > "${LOG_DIR}/job_07_tier4.bsub" << BSUB
 #!/bin/bash
 #BSUB -J tier4_${SPECIES}
-#BSUB -q general
+#BSUB -q bigmem
 #BSUB -P ${LSF_PROJECT}
 #BSUB -n 8
 #BSUB -W 01:00
@@ -555,6 +564,7 @@ cat > "${LOG_DIR}/job_07_tier4.bsub" << BSUB
 #BSUB -N
 
 set -euo pipefail
+export PS1="\${PS1:-}"   # conda.sh reads PS1; unset in batch jobs breaks set -u
 source ~/anaconda3/etc/profile.d/conda.sh
 conda activate annotation_env
 
@@ -706,7 +716,7 @@ done(${JID_06}) && done(${JID_07})"
 cat > "${LOG_DIR}/job_08_merge.bsub" << BSUB
 #!/bin/bash
 #BSUB -J merge_${SPECIES}
-#BSUB -q general
+#BSUB -q bigmem
 #BSUB -P ${LSF_PROJECT}
 #BSUB -n 4
 #BSUB -W 02:00
@@ -719,6 +729,7 @@ cat > "${LOG_DIR}/job_08_merge.bsub" << BSUB
 #BSUB -N
 
 set -euo pipefail
+export PS1="\${PS1:-}"   # conda.sh reads PS1; unset in batch jobs breaks set -u
 source ~/anaconda3/etc/profile.d/conda.sh
 conda activate annotation_env
 export LD_LIBRARY_PATH="/nethome/kxw755/anaconda3/envs/annotation_env/lib:\${LD_LIBRARY_PATH}"
