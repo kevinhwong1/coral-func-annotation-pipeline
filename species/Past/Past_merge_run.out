@@ -1,0 +1,136 @@
+
+============================================================
+  08_merge_annotate.py v3 — Species: Past
+  Loaded 6,499 Pfam name mappings
+============================================================
+
+--- Parsing annotation layers ---
+  Parsing eggNOG annotations...
+    eggNOG: 23,662 annotations
+  Parsing OrthoFinder results...
+    OrthoFinder: auto-detected results dir: Results_Dec10
+    OrthoFinder: detected subdirectory format (OrthoFinder v3.1.0)
+    OrthoFinder: 25,753 genes with orthologs
+  Parsing InterProScan results...
+    InterProScan: 26,400 annotated genes
+  Parsing RBH hits...
+    RBH: 6,738 reciprocal best hits
+  Parsing SignalP predictions...
+    SignalP: 50,713 predictions
+  Parsing GFF3 for genomic coordinates...
+    Gene-to-protein map: 50,713 locus tag -> FASTA ID entries
+    GFF3: 50,899 transcripts, 1,702 scaffolds
+  Parsing DeepTMHMM predictions...
+    DeepTMHMM: 50,687 genes, 5,275 with >=1 TM helix
+  Parsing Tier 3 HMM hits...
+    Tier 3 HMM: 6,534 genes with domain hits
+  Parsing Tier 4 BLAST hits...
+    Tier 4 BLAST: 62 genes with hits
+
+--- Building gene universe ---
+  Seeded from proteome FASTA: 50,713 genes
+  Total genes: 50,713
+
+--- Merging annotation layers ---
+  Merged table: 50,713 genes × 40 columns
+
+--- Classifying genes ---
+  protein_group_secondary: 73 genes with dual roles
+
+--- Adding derived columns ---
+  best_human_gene_name: 22,110 genes
+  all_go_terms: 22,828 genes
+  cog_description: 21,476 genes
+  annotation_status: Light=26,150 (51.6%), Partial=4,393 (8.7%), Dark=20,170 (39.8%)
+  interpro_pfam_names: 22,653 genes
+  isoelectric_point / MW: 50,713 genes
+  Fetching KEGG pathway names...
+    6480 unique KOs — using KEGG batch API (10 per call)...
+    Progress: 500/6480 KOs processed...
+    Progress: 1000/6480 KOs processed...
+    Progress: 1500/6480 KOs processed...
+    Progress: 2000/6480 KOs processed...
+    Progress: 2500/6480 KOs processed...
+    Progress: 3000/6480 KOs processed...
+    Progress: 3500/6480 KOs processed...
+    Progress: 4000/6480 KOs processed...
+    Progress: 4500/6480 KOs processed...
+    Progress: 5000/6480 KOs processed...
+    Progress: 5500/6480 KOs processed...
+    Progress: 6000/6480 KOs processed...
+    Mapped 3988 KOs (0 batches failed)
+  kegg_pathway_names: 9,604 genes
+
+--- Classification summary ---
+
+Confidence tiers:
+  Gold           :  6,092  (12.0%)
+  Silver         : 10,218  (20.1%)
+  Bronze         :  3,855  (7.6%)
+  Informative    :     35  (0.1%)
+  Unclassified   : 30,513  (60.2%)
+
+Top 25 protein groups:
+  Unclassified                            : 43,469
+  GPCR                                    :   849
+  ECM_Adhesion                            :   694
+  Kinase                                  :   600
+  Signalling                              :   570
+  Calcification_Universal                 :   537
+  Innate_Immunity_PRR                     :   537
+  Transcription_Factor                    :   525
+  Innate_Immunity_Signalling              :   460
+  Lectin_Receptor                         :   398
+  Innate_Immunity_Effector                :   360
+  Ion_Channel                             :   305
+  Innate_Immunity_Antiviral               :   248
+  Symbiosis                               :   247
+  Neuron_Neuropeptide                     :   186
+  HSP_Chaperone                           :   180
+  AMP_Venom                               :   176
+  Stem_Cell_GMP                           :   102
+  Calcification_IonTransport              :    84
+  Stem_Cell_Proliferation                 :    73
+  Calcification_Signalling                :    50
+  Tier4_SCRiP                             :    37
+  Tier4_SOMP                              :    13
+  Tier4_Neuropep                          :    10
+  Stem_Cell_HSC                           :     3
+
+CellChat roles:
+  Neither                       : 42,084
+  Receptor_candidate            :  3,850
+  Receptor                      :  2,867
+  Ligand                        :  1,912
+
+--- Writing master annotation table ---
+  Written: /scratch/dark_genes/annotation_pipeline/runs/Past_20261210/08_final/Past_master_annotation.tsv
+  Shape: 50,713 genes × 53 columns
+  Columns: ['past_gene_id', 'eggnog_ortholog', 'eggnog_human_gene', 'eggnog_description', 'eggnog_go_terms', 'eggnog_kegg_ko', 'eggnog_kegg_pathway', 'eggnog_cog_cat', 'eggnog_pfams', 'of_orthogroup', 'of_human_ortholog', 'of_mouse_ortholog', 'of_nvec_ortholog', 'of_relationship', 'interpro_pfam', 'interpro_panther', 'interpro_go_terms', 'rbh_swissprot_acc', 'rbh_gene_name', 'rbh_pct_identity', 'rbh_evalue', 'signalp_prediction', 'signalp_prob', 'tier3_domain_hits', 'tier3_best_evalue', 'tier4_blast_hit', 'tier4_source', 'tier4_pct_identity', 'tier4_evalue', 'tier4_bitscore', 'scaffold', 'gene_start', 'gene_end', 'strand', 'gene_length_bp', 'n_exons', 'tmhmm_topology', 'tmhmm_n_tmrs', 'protein_length_aa', 'protein_sequence', 'confidence_tier', 'protein_group', 'protein_subgroup', 'protein_group_secondary', 'cellchat_role', 'best_human_gene_name', 'all_go_terms', 'cog_description', 'interpro_pfam_names', 'annotation_status', 'isoelectric_point', 'molecular_weight_kda', 'kegg_pathway_names']
+
+--- Exporting gene lists ---
+  Light_genes: 26,150 genes
+  Partial_genes: 4,393 genes
+  Dark_genes: 20,170 genes
+  CellChat_Ligand: 1,912 genes
+  CellChat_Receptor: 2,867 genes
+  CellChat_Receptor_candidate: 3,850 genes
+
+  Gene lists written: 24 functional groups
+  Gene lists directory: /scratch/dark_genes/annotation_pipeline/runs/Past_20261210/08_final/gene_lists/
+
+  R helper: /scratch/dark_genes/annotation_pipeline/runs/Past_20261210/08_final/Past_load_gene_lists.R
+
+  Annotation summary: /scratch/dark_genes/annotation_pipeline/runs/Past_20261210/08_final/Past_annotation_summary.md
+
+============================================================
+  Pipeline complete for Past
+  Master table : /scratch/dark_genes/annotation_pipeline/runs/Past_20261210/08_final/Past_master_annotation.tsv
+  Gene lists   : /scratch/dark_genes/annotation_pipeline/runs/Past_20261210/08_final/gene_lists/
+  R helper     : /scratch/dark_genes/annotation_pipeline/runs/Past_20261210/08_final/Past_load_gene_lists.R
+  Summary MD   : /scratch/dark_genes/annotation_pipeline/runs/Past_20261210/08_final/Past_annotation_summary.md
+  Merge log    : /scratch/dark_genes/annotation_pipeline/runs/Past_20261210/08_final/Past_merge_run.out
+============================================================
+
+
+--- Staging outputs to /nethome/kxw755/github_upload ---
