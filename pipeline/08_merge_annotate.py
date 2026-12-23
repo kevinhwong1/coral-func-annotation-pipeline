@@ -917,8 +917,8 @@ def parse_eggnog(eggnog_file):
 def parse_orthofinder(of_results_dir, species):
     """Parse OrthoFinder ortholog tables.
 
-    Supports both OrthoFinder v2 format (Orthologues/Orthologues_{species}/*.tsv)
-    and OrthoFinder v3 format (Orthologues/{Species}.tsv flat files).
+    Reads Orthologues/Orthologues_{species}/*.tsv (written by OrthoFinder v3.1.0), and
+    falls back to flat Orthologues/{Species}.tsv files if that folder is absent.
     """
     print("  Parsing OrthoFinder results...")
     of_dir = Path(of_results_dir)
@@ -936,17 +936,71 @@ def parse_orthofinder(of_results_dir, species):
         print(f"    WARNING: {orthologue_dir} not found. Returning empty.")
         return pd.DataFrame()
 
-    # Detect format: v3 has flat TSV files, v2 has subdirectories
+    # Detect format: prefer the per-species subdirectory, fall back to flat TSV files
     flat_tsvs = list(orthologue_dir.glob("*.tsv"))
     v2_subdir = orthologue_dir / f"Orthologues_{species}"
 
     result = {}
 
-    if flat_tsvs:
-        # OrthoFinder v3 format: Orthologues/Hsap.tsv, Mmus.tsv, etc.
+    if v2_subdir.exists():
+        # OrthoFinder subdirectory format: Orthologues/Orthologues_{species}/*.tsv
+        # OrthoFinder v3.1.0 writes these AND flat TSVs; the flat ones have a different layout
+        # (Orthogroup, Species, <species>, Orthologs), so the subdirectory must be tried first.
+        print("    OrthoFinder: detected subdirectory format (OrthoFinder v3.1.0)")
+        for tsv_file in v2_subdir.glob("*.tsv"):
+            other_species = tsv_file.stem.replace(f"{species}__v__", "").replace(
+                f"__v__{species}", ""
+            )
+            try:
+                df = pd.read_csv(tsv_file, sep="\t", header=0)
+            except Exception:
+                continue
+
+            cols = df.columns.tolist()
+            query_col = next((c for c in cols if species in c), None)
+            other_col = next((c for c in cols if other_species in c and c != query_col), None)
+            og_col = next((c for c in cols if "orthogroup" in c.lower() or c == cols[0]), cols[0])
+
+            if not query_col or not other_col:
+                continue
+
+            for _, row in df.iterrows():
+                orthogroup = str(row[og_col])
+                query_genes = str(row[query_col]).split(",") if pd.notna(row[query_col]) else []
+                other_genes = str(row[other_col]).split(",") if pd.notna(row[other_col]) else []
+                query_genes = [g.strip() for g in query_genes if g.strip()]
+                other_genes = [g.strip() for g in other_genes if g.strip()]
+
+                relationship = (
+                    "one-to-one"
+                    if len(query_genes) == 1 and len(other_genes) == 1
+                    else "one-to-many"
+                    if len(query_genes) == 1
+                    else "many-to-many"
+                )
+
+                for qg in query_genes:
+                    if qg not in result:
+                        result[qg] = {
+                            "gene_id": qg,
+                            "of_orthogroup": orthogroup,
+                            "of_human_ortholog": "",
+                            "of_mouse_ortholog": "",
+                            "of_nvec_ortholog": "",
+                            "of_relationship": relationship,
+                        }
+                    if "Hsap" in other_species:
+                        result[qg]["of_human_ortholog"] = ",".join(other_genes[:3])
+                    elif "Mmus" in other_species:
+                        result[qg]["of_mouse_ortholog"] = ",".join(other_genes[:3])
+                    elif "Nvec" in other_species:
+                        result[qg]["of_nvec_ortholog"] = ",".join(other_genes[:3])
+
+    elif flat_tsvs:
+        # Fallback, flat format: Orthologues/Hsap.tsv, Mmus.tsv, etc.
         # Each file has columns: Orthogroup, {Species1}, {Species2} (pairwise)
         # We need the file for our species paired with each reference
-        print("    OrthoFinder: detected v3 flat TSV format")
+        print("    OrthoFinder: detected flat TSV format (fallback)")
 
         # Load orthogroups file for orthogroup assignments
         og_file = of_dir / "Orthogroups" / "Orthogroups.tsv"
@@ -1011,58 +1065,6 @@ def parse_orthofinder(of_results_dir, species):
                     elif "Mmus" in ref_species:
                         result[qg]["of_mouse_ortholog"] = ",".join(other_genes[:3])
                     elif "Nvec" in ref_species:
-                        result[qg]["of_nvec_ortholog"] = ",".join(other_genes[:3])
-
-    elif v2_subdir.exists():
-        # OrthoFinder v2 format: Orthologues/Orthologues_{species}/*.tsv
-        print("    OrthoFinder: detected v2 subdirectory format")
-        for tsv_file in v2_subdir.glob("*.tsv"):
-            other_species = tsv_file.stem.replace(f"{species}__v__", "").replace(
-                f"__v__{species}", ""
-            )
-            try:
-                df = pd.read_csv(tsv_file, sep="\t", header=0)
-            except Exception:
-                continue
-
-            cols = df.columns.tolist()
-            query_col = next((c for c in cols if species in c), None)
-            other_col = next((c for c in cols if other_species in c and c != query_col), None)
-            og_col = next((c for c in cols if "orthogroup" in c.lower() or c == cols[0]), cols[0])
-
-            if not query_col or not other_col:
-                continue
-
-            for _, row in df.iterrows():
-                orthogroup = str(row[og_col])
-                query_genes = str(row[query_col]).split(",") if pd.notna(row[query_col]) else []
-                other_genes = str(row[other_col]).split(",") if pd.notna(row[other_col]) else []
-                query_genes = [g.strip() for g in query_genes if g.strip()]
-                other_genes = [g.strip() for g in other_genes if g.strip()]
-
-                relationship = (
-                    "one-to-one"
-                    if len(query_genes) == 1 and len(other_genes) == 1
-                    else "one-to-many"
-                    if len(query_genes) == 1
-                    else "many-to-many"
-                )
-
-                for qg in query_genes:
-                    if qg not in result:
-                        result[qg] = {
-                            "gene_id": qg,
-                            "of_orthogroup": orthogroup,
-                            "of_human_ortholog": "",
-                            "of_mouse_ortholog": "",
-                            "of_nvec_ortholog": "",
-                            "of_relationship": relationship,
-                        }
-                    if "Hsap" in other_species:
-                        result[qg]["of_human_ortholog"] = ",".join(other_genes[:3])
-                    elif "Mmus" in other_species:
-                        result[qg]["of_mouse_ortholog"] = ",".join(other_genes[:3])
-                    elif "Nvec" in other_species:
                         result[qg]["of_nvec_ortholog"] = ",".join(other_genes[:3])
     else:
         print(f"    WARNING: No orthologues found in {orthologue_dir}. Returning empty.")
@@ -2228,7 +2230,7 @@ Total putative signalling genes (Ligand + Receptor + Receptor_candidate): **{n_s
 | Tool | Version | Notes |
 |------|---------|-------|
 | eggNOG-mapper | v2 | eggNOG 5.0 database |
-| OrthoFinder | v2 | MSA mode, 4 species: {species}, human, mouse, *N. vectensis* |
+| OrthoFinder | v3.1.0 | MSA mode, 4 species: {species}, human, mouse, *N. vectensis* |
 | InterProScan | 5.78-109.0 | 17 member databases |
 | DIAMOND | v2.2.1 | RBH vs SwissProt (Jan 2026) |
 | SignalP | 6.0 | slow-sequential mode |

@@ -91,6 +91,15 @@ configure_species() {
             export GENOME_VERSION="${GENOME_VERSION:-Gfas_v1.0}"
             export PROTEOME_SOURCE="${PROTEOME_SOURCE:-http://gfas.reefgenomics.org/}"
             ;;
+        jaGalFasc40)
+            # Galaxea fascicularis jaGalFasc40 (Darwin Tree of Life) + ASG BRAKER3 gene models, as used for the
+            # jaGalFasc40 single-cell reference (2026-12-18). Inputs from Gfas_Bleaching_scRNAseq 09c_annotation_inputs.py:
+            # one protein per gene (longest), FASTA ID = gene ID (Gfas-g123) = GFF3 mRNA ID = Seurat feature name.
+            export QUERY_PROTEOME="${PROTEOME_ARG:-/scratch/dark_genes/references/build_jaGalFasc40/annotation_inputs/jaGalFasc40_host_longest.faa}"
+            export SPECIES_GFF3="${SPECIES_GFF3:-/scratch/dark_genes/references/build_jaGalFasc40/annotation_inputs/jaGalFasc40_host_rep.gff3}"
+            export GENOME_VERSION="${GENOME_VERSION:-jaGalFasc40 + ASG BRAKER3}"
+            export PROTEOME_SOURCE="${PROTEOME_SOURCE:-https://www.darwintreeoflife.org/ (jaGalFasc40); ASG BRAKER3 gene set}"
+            ;;
         Pdam)
             export QUERY_PROTEOME="${PROTEOME_ARG:-${NETHOME}/genomes/pdam_genome/pdam_proteins.fasta}"
             export SPECIES_GFF3="${SPECIES_GFF3:-/nethome/kxw755/genomes/pdam_genome/pdam_annotation.gff3}"
