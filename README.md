@@ -32,6 +32,7 @@ Proteome sequences are not hosted in this repository. Download from the sources 
 | Species | Abbrev | Source | Proteome file |
 |---------|--------|--------|---------------|
 | *Galaxea fascicularis* | Gfas | [gfas.reefgenomics.org](http://gfas.reefgenomics.org/) | `gfas_1.0.proteins.fasta` |
+| *Galaxea fascicularis* (chromosome-level assembly) | jaGalFasc40 | [NCBI GCA_948470475.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_948470475.1/) assembly; [ASG BRAKER3 gene set](https://github.com/Aquatic-Symbiosis-Genomics-Project/coral-genomes-annotation/tree/29ad2c51568dcd5ddc2005e08e83b50dd392f3f6/results/jaGalFasc40_Galaxea_fascicularis) | `jaGalFasc40_host_longest.faa` |
 | *Pocillopora damicornis* | Pdam | [pdam.reefgenomics.org](http://pdam.reefgenomics.org/) | `pdam_proteins.fasta` |
 | *Acropora millepora* | Amil | [sebepedroslab/oculina-coral-sc-atlas](https://github.com/sebepedroslab/oculina-coral-sc-atlas/blob/master/data/reference/Amil_long.pep.fasta) * | `Amil_long.pep.mod.fasta` |
 | *Stylophora pistillata* | Spis | [sebepedroslab/oculina-coral-sc-atlas](https://github.com/sebepedroslab/oculina-coral-sc-atlas/blob/master/data/reference/Spis_long.pep.fasta) * | `Spis_long.pep.mod.fasta` |
@@ -47,15 +48,20 @@ Proteome sequences are not hosted in this repository. Download from the sources 
 >
 > The *Porites astreoides* (Past) proteome was translated from the v2 funannotate GFF3 with gffread v0.12.7, keeping the longest isoform per gene (50,713 proteins; FASTA IDs `FUN_xxxxxx-T#` match the GFF3 mRNA IDs, so no gene-to-protein table is needed).
 >
+> *G. fascicularis* has two annotations. `Gfas` uses the reefgenomics gene models; `jaGalFasc40` uses the Aquatic Symbiosis Genomics (ASG) BRAKER3 gene models, keeping the longest protein per gene (26,457 proteins; gene IDs `Gfas-g*`). The two ID systems are not interchangeable.
+>
 > *Nematostella vectensis* (Nvec) serves as a cnidarian outgroup in OrthoFinder and is also fully annotated as a target species.
 
 ### Annotation Results
 
 > *P. astreoides* has a higher Dark fraction than the other species, mostly from short single-exon gene models (31% of its genes, 61% of them Dark). See [`species/Past/README.md`](species/Past/README.md#gene-model-note).
+>
+> The jaGalFasc40 gene set of *G. fascicularis* also has many single-exon models (32% of its genes, 46% of them Dark). See [`species/jaGalFasc40/README.md`](species/jaGalFasc40/README.md#gene-model-note).
 
 | Species | Abbrev | n genes | Gold | Silver | Bronze | Informative | Unclassified | Light | Partial | Dark | Run date |
 |---------|--------|---------|------|--------|--------|-------------|--------------|-------|---------|------|----------|
 | *Galaxea fascicularis* | Gfas | 22,418 | 31.2% | 23.0% | 10.7% | 0.1% | 35.0% | 71.6% | 9.9% | 18.4% | 2026-06-05 |
+| *Galaxea fascicularis* (chromosome-level assembly) | jaGalFasc40 | 26,457 | 27.3% | 15.0% | 9.7% | 0.1% | 47.8% | 59.9% | 12.1% | 28.0% | 2026-12-24 |
 | *Pocillopora damicornis* | Pdam | 26,077 | 27.1% | 21.6% | 10.1% | 0.1% | 41.2% | 64.3% | 9.3% | 26.4% | 2026-06-16 |
 | *Acropora millepora* | Amil | 28,183 | 23.1% | 19.1% | 7.9% | 0.1% | 49.8% | 64.2% | 11.8% | 24.0% | 2026-07-13 |
 | *Stylophora pistillata* | Spis | 29,419 | 25.2% | 18.9% | 14.6% | 0.2% | 41.1% | 68.2% | 15.5% | 16.3% | 2026-07-09 |
@@ -71,7 +77,7 @@ Proteome sequences are not hosted in this repository. Download from the sources 
 
 ## Pipeline Overview
 
-Eight jobs are submitted per species via LSF/BSUB. BSUB job scripts are generated at runtime by `submit_pipeline.sh` and written to the species run directory. All 11 project species are pre-configured in `run_config.sh`; new species can be run by passing paths directly as flags without editing any config file.
+Eight jobs are submitted per species via LSF/BSUB. BSUB job scripts are generated at runtime by `submit_pipeline.sh` and written to the species run directory. All 11 project species, plus the second *G. fascicularis* gene set (jaGalFasc40), are pre-configured in `run_config.sh`; new species can be run by passing paths directly as flags without editing any config file.
 
 | Job | Tool | Purpose | Queue | Wall time |
 |-----|------|---------|-------|-----------|
@@ -144,6 +150,7 @@ coral-func-annotation-pipeline/
 │   │       ├── CellChat_Receptor.txt
 │   │       ├── CellChat_Receptor_candidate.txt
 │   │       └── by_protein_group/        # One .txt file per functional group
+│   ├── jaGalFasc40/                     # G. fascicularis, chromosome-level assembly; same structure
 │   ├── Pdam/                            # Same structure as Gfas
 │   ├── Amil/                            # Same structure as Gfas
 │   ├── Spis/                            # Same structure as Gfas
@@ -178,7 +185,7 @@ cd coral-func-annotation-pipeline
 bash pipeline/00_setup_annotation_env.sh
 
 # 3. Submit pipeline (LSF/BSUB)
-# Pre-configured species (Gfas, Pdam, Acer, Ofav, Amur, Amil, Spis, Opat, Xspp, Past, Nvec):
+# Pre-configured species (Gfas, jaGalFasc40, Pdam, Acer, Ofav, Amur, Amil, Spis, Opat, Xspp, Past, Nvec):
 bash pipeline/submit_pipeline.sh <SPECIES>
 # e.g. bash pipeline/submit_pipeline.sh Acer
 

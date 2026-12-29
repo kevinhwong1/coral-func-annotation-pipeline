@@ -66,7 +66,7 @@ conda activate annotation_env
 
 ### 2. Submit all jobs
 
-All 11 project species are pre-configured in `run_config.sh` with proteome paths, GFF3, genome version, and source URL. Submit with just the species code:
+All 11 project species, plus the second *G. fascicularis* gene set (jaGalFasc40), are pre-configured in `run_config.sh` with proteome paths, GFF3, genome version, and source URL. Submit with just the species code:
 
 ```bash
 bash /scratch/dark_genes/annotation_pipeline/scripts/submit_pipeline.sh Acer

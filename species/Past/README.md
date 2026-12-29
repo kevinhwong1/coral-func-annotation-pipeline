@@ -161,7 +161,7 @@ An R helper script (`Past_load_gene_lists.R`) is also provided for loading gene 
 
 ## Gene Model Note
 
-The *P. astreoides* v2 gene set (funannotate) has more short, single-exon models than the other species in this repository, which raises its Dark fraction (39.8%, against 13–28% for the other ten species).
+The *P. astreoides* v2 gene set (funannotate) has more short, single-exon models than the other species in this repository (compared before jaGalFasc40 was added), which raises its Dark fraction (39.8%, against 13–28% for the other ten species).
 
 | Gene models | n genes | Dark | Median protein length |
 |-------------|---------|------|-----------------------|
